@@ -499,7 +499,9 @@ export function GameStatsReport({ report }: GameStatsReportProps) {
   useEffect(() => setProjected(Boolean(match.minutes && match.minutes < 90)), [match.id, match.minutes]);
   const displayMatch = match.minutes && match.minutes < 90 && projected ? projectedMatch(match) : match;
   const activeStats = tab === "season" ? season : tab === "fest" && fest ? fest : displayMatch;
-  const exportStats = useMemo(() => toGameStats(report, activeStats), [report, activeStats]);
+  /** The PDF always uses the real numbers, never the 90-minute projection. */
+  const exportSource = tab === "match" ? match : activeStats;
+  const exportStats = useMemo(() => toGameStats(report, exportSource), [report, exportSource]);
   const topics = useMemo(() => buildTopics(activeStats), [activeStats]);
   const headerLogo = tab === "match" ? match.logo : "";
   const headerLabel =

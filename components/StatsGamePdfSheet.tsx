@@ -133,7 +133,46 @@ function RateBar({
   );
 }
 
-type SectionLayout = "featured" | "strip" | "mini";
+function ConnectionList({
+  positions,
+  passTotal,
+}: {
+  positions: { id: string; actions: number }[];
+  passTotal: number;
+}) {
+  const max = positions[0]?.actions ?? 0;
+  const connected = positions.reduce((sum, position) => sum + position.actions, 0);
+  return (
+    <div className="spdf-conn">
+      <div className="spdf-conn__head">
+        <span className="spdf-conn__label">Connections</span>
+        <span className="spdf-conn__sub">
+          {Math.round(connected * 10) === Math.round(passTotal * 10)
+            ? "By receiver position"
+            : `${formatCount(connected)} of ${formatCount(passTotal)} passes · by receiver`}
+        </span>
+      </div>
+      <ol className="spdf-conn__list">
+        {positions.map((position, index) => {
+          const top = position.actions === max && max > 0;
+          return (
+            <li key={position.id} className={`spdf-conn__row${top ? " spdf-conn__row--top" : ""}`}>
+              <span className="spdf-conn__rank">{index + 1}</span>
+              <span className="spdf-conn__pos">{position.id}</span>
+              <span className="spdf-conn__track">
+                <span className="spdf-conn__fill" style={{ width: `${max > 0 ? (position.actions / max) * 100 : 0}%` }} />
+              </span>
+              <span className="spdf-conn__value">{formatCount(position.actions)}</span>
+              <span className="spdf-conn__pct">{pct(position.actions, passTotal)}%</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+type SectionLayout = "featured" | "strip" | "mini" | "connections";
 
 function Section({
   phase,
@@ -205,16 +244,6 @@ export function StatsGamePdfSheet({
     sectionCount === 3 ? " spdf-grid--three" : sectionCount === 4 ? " spdf-grid--four" : " spdf-grid--five";
   const wrongs = connections.wrongs ?? 0;
   const accuratePasses = passTotal - wrongs;
-  const featured = sectionCount >= 4;
-  const connectionTile = (position: (typeof sortedConnections)[number]) => ({
-    label: `${position.id} · ${pct(position.actions, passTotal)}%`,
-    value: position.actions,
-    tone: "blue" as Tone,
-  });
-  const wrongTile = wrongs > 0 ? [{ label: `Inaccurate · ${pct(wrongs, passTotal)}%`, value: wrongs, tone: "amber" as Tone }] : [];
-  const topTiles = sortedConnections.slice(0, 2).map(connectionTile);
-  const restTiles = [...sortedConnections.slice(2).map(connectionTile), ...wrongTile];
-  const allTiles = [...sortedConnections.map(connectionTile), ...wrongTile];
 
   return (
     <article className="stats-pdf" aria-hidden="true">
@@ -292,28 +321,41 @@ export function StatsGamePdfSheet({
             value={passTotal}
             unit="Passes"
             playIconUrl={playIconUrl}
-            layout={featured ? "featured" : undefined}
+            layout="connections"
             aside={
-              featured ? (
-                <div className="spdf-tiers">
-                  <StatTiles tier="top" items={topTiles} playIconUrl={playIconUrl} />
-                  {restTiles.length > 0 ? <StatTiles tier="rest" items={restTiles} playIconUrl={playIconUrl} /> : null}
-                </div>
-              ) : (
-                <StatTiles items={allTiles} playIconUrl={playIconUrl} />
-              )
-            }
-            footer={
               wrongs > 0 ? (
-                <RateBar
-                  label="Accurate passes"
-                  value={pct(accuratePasses, passTotal)}
-                  note={`${formatCount(accuratePasses)} of ${formatCount(passTotal)} passes reached a teammate`}
-                  segments={[
-                    { value: accuratePasses, tone: "blue" },
-                    { value: wrongs, tone: "amber" },
-                  ]}
-                />
+                <div className="spdf-conn-rate">
+                  <RateBar
+                    label="Accurate passes"
+                    value={pct(accuratePasses, passTotal)}
+                    note={`${formatCount(accuratePasses)} of ${formatCount(passTotal)} passes reached a teammate`}
+                    segments={[
+                      { value: accuratePasses, tone: "green" },
+                      { value: wrongs, tone: "amber" },
+                    ]}
+                  />
+                  <ul className="spdf-conn-legend">
+                    <li>
+                      <span className="spdf-conn-legend__dot spdf-conn-legend__dot--green" />
+                      Accurate <strong>{formatCount(accuratePasses)}</strong>
+                    </li>
+                    <li>
+                      <span className="spdf-conn-legend__dot spdf-conn-legend__dot--amber" />
+                      {wrongPassClip ? (
+                        <a href={wrongPassClip} data-pdf-link={wrongPassClip} target="_blank" rel="noreferrer">
+                          Inaccurate
+                        </a>
+                      ) : (
+                        "Inaccurate"
+                      )}{" "}
+                      <strong>{formatCount(wrongs)}</strong>
+                      {wrongPassClip ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={playIconUrl} alt="" className="spdf-stat__play" width={9} height={9} />
+                      ) : null}
+                    </li>
+                  </ul>
+                </div>
               ) : (
                 <RateBar
                   label="Top connections"
@@ -325,11 +367,12 @@ export function StatsGamePdfSheet({
                   }
                   segments={[
                     { value: topConnectionActions, tone: "blue" },
-                    { value: passTotal - topConnectionActions, tone: "grey" },
+                    { value: Math.max(passTotal - topConnectionActions, 0), tone: "grey" },
                   ]}
                 />
               )
             }
+            footer={<ConnectionList positions={sortedConnections} passTotal={passTotal} />}
           />
 
           <Section
