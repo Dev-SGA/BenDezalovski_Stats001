@@ -56,7 +56,7 @@
         "positions": [
           { "id": "GK", "actions": 11 },
           { "id": "MC", "actions": 8 },
-          { "id": "ZG", "actions": 8 },
+          { "id": "CB", "actions": 8 },
           { "id": "FB", "actions": 12 },
           { "id": "ST", "actions": 8 }
         ]
@@ -96,7 +96,7 @@
         "wrongs": 9,
         "positions": [
           { "id": "FB", "actions": 2 },
-          { "id": "ZG", "actions": 2 },
+          { "id": "CB", "actions": 2 },
           { "id": "MC", "actions": 1 },
           { "id": "GK", "actions": 1 },
           { "id": "ST", "actions": 1 }

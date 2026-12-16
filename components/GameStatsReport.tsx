@@ -270,8 +270,10 @@ function buildTopics(match: MatchStats): Topic[] {
   const passTotal = connectionTotal(connections);
   const boxTotal = boxDefending.good + boxDefending.bad;
   const sortedConnections = [...connections.positions].sort((a, b) => b.actions - a.actions);
-  const topConnections = sortedConnections.slice(0, 2);
-  const otherConnections = sortedConnections.slice(2);
+  const maxConnection = sortedConnections[0]?.actions ?? 0;
+  const connectedPasses = sortedConnections.reduce((sum, position) => sum + position.actions, 0);
+  const wrongs = connections.wrongs ?? 0;
+  const accurate = Math.max(passTotal - wrongs, 0);
 
   const topics: Topic[] = [
     {
@@ -339,7 +341,7 @@ function buildTopics(match: MatchStats): Topic[] {
       phase: "build-up",
       content: (
         <div className="conn-layout">
-          <div className="metric-card metric-card--hero">
+          <div className="metric-card metric-card--hero conn-hero">
             <h3 className="metric-card__title">Passes</h3>
             {games ? (
               <CountLine value={passTotal} unit="passes" size="hero" />
@@ -347,35 +349,74 @@ function buildTopics(match: MatchStats): Topic[] {
               <span className="metric-card__value">{formatCount(passTotal)}</span>
             )}
             <p className="metric-card__caption">
-              {isSeason ? seasonCaption("passes") : "Total passes and connection actions in the match"}
+              {isSeason ? seasonCaption("passes") : "Total passes in the match"}
             </p>
+            {wrongs > 0 ? (
+              <div className="conn-hero__accuracy">
+                <p className="conn-hero__headline">
+                  {percent(accurate, passTotal)}% <span>accurate</span>
+                </p>
+                <div
+                  className="meter"
+                  role="img"
+                  aria-label={`Accurate: ${formatCount(accurate)}. Inaccurate: ${formatCount(wrongs)}.`}
+                >
+                  <span className="meter__seg meter__seg--positive" style={{ width: `${percent(accurate, passTotal)}%` }} />
+                  <span className="meter__seg meter__seg--warn" style={{ width: `${100 - percent(accurate, passTotal)}%` }} />
+                </div>
+                <ul className="legend">
+                  <li>
+                    <span className="legend__dot legend__dot--positive" />
+                    <span>Accurate</span>
+                    <strong>
+                      {formatCount(accurate)} · {percent(accurate, passTotal)}%
+                    </strong>
+                  </li>
+                  <li>
+                    <span className="legend__dot legend__dot--warn" />
+                    <ClipLegendLabel label="Inaccurate" href={wrongPassClip} />
+                    {wrongPassClip ? (
+                      <ClipAnchor href={wrongPassClip} className="legend__clip-stat" ariaLabel="Open video: Inaccurate passes">
+                        {formatCount(wrongs)} · {percent(wrongs, passTotal)}%
+                      </ClipAnchor>
+                    ) : (
+                      <strong>
+                        {formatCount(wrongs)} · {percent(wrongs, passTotal)}%
+                      </strong>
+                    )}
+                  </li>
+                </ul>
+              </div>
+            ) : null}
           </div>
-          <div className="conn-side">
-            <div className="conn-top">
-              {topConnections.map((position) => (
-                <div key={position.id} className="metric-card">
-                  <h3 className="metric-card__title">{position.id}</h3>
-                  <span className="metric-card__value">{formatCount(position.actions)}</span>
-                  <span className="metric-card__pct">{percent(position.actions, passTotal)}% of passes</span>
-                </div>
-              ))}
+          <div className="metric-card conn-board">
+            <div className="conn-board__head">
+              <h3 className="metric-card__title">Connections</h3>
+              <span className="conn-board__sub">
+                {Math.round(connectedPasses * 10) === Math.round(passTotal * 10)
+                  ? "By receiver position"
+                  : `${formatCount(connectedPasses)} of ${formatCount(passTotal)} passes · by receiver`}
+              </span>
             </div>
-            <div className="conn-grid">
-              {otherConnections.map((position) => (
-                <div key={position.id} className="metric-card metric-card--mini">
-                  <h3 className="metric-card__title">{position.id}</h3>
-                  <span className="metric-card__value">{formatCount(position.actions)}</span>
-                  <span className="metric-card__pct">{percent(position.actions, passTotal)}%</span>
-                </div>
-              ))}
-              {connections.wrongs != null && connections.wrongs > 0 ? (
-                <div className="metric-card metric-card--mini">
-                  <h3 className="metric-card__title">Inaccurate</h3>
-                  <span className="metric-card__value">{formatCount(connections.wrongs)}</span>
-                  <span className="metric-card__pct">{percent(connections.wrongs, passTotal)}%</span>
-                </div>
-              ) : null}
-            </div>
+            <ol className="conn-list">
+              {sortedConnections.map((position, index) => {
+                const top = position.actions === maxConnection && maxConnection > 0;
+                return (
+                  <li key={position.id} className={`conn-row${top ? " conn-row--top" : ""}`}>
+                    <span className="conn-row__rank">{index + 1}</span>
+                    <span className="conn-row__pos">{position.id}</span>
+                    <span className="conn-row__track" aria-hidden="true">
+                      <span
+                        className="conn-row__fill"
+                        style={{ width: `${maxConnection > 0 ? (position.actions / maxConnection) * 100 : 0}%` }}
+                      />
+                    </span>
+                    <span className="conn-row__value">{formatCount(position.actions)}</span>
+                    <span className="conn-row__pct">{percent(position.actions, passTotal)}%</span>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
         </div>
       ),
