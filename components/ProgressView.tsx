@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { formatCount, progressMetrics, type MatchStats, type ProgressMetric } from "@/lib/stats";
+import { formatCount, progressMetrics, projectedMatch, type MatchStats, type ProgressMetric } from "@/lib/stats";
 
 type Focus = "volume" | "rate";
 type Pt = [number, number];
@@ -419,7 +419,11 @@ function TrendChart({ metric, focus }: { metric: ProgressMetric; focus: Focus })
               <p className="prog-tip__title">{hovered.label}</p>
               <p className="prog-tip__sub">
                 Match {hover + 1} of {count}
-                {hovered.minutes != null && hovered.minutes < 90 ? ` · played ${hovered.minutes}'` : ""}
+                {hovered.minutes != null && hovered.minutes < 90
+                  ? hovered.projected
+                    ? ` · proj. 90' from ${hovered.minutes}'`
+                    : ` · played ${hovered.minutes}'`
+                  : ""}
               </p>
             </div>
           </div>
@@ -566,7 +570,26 @@ function MetricCard({
 
 export function ProgressView({ matches, initialFocus = "volume" }: { matches: MatchStats[]; initialFocus?: Focus }) {
   const [focus, setFocus] = useState<Focus>(initialFocus);
-  const metrics = progressMetrics(matches);
+  const shortMatches = matches.filter((match) => match.minutes != null && match.minutes < 90);
+  const [projected, setProjected] = useState(false);
+  const shownMatches = projected
+    ? matches.map((match) => (match.minutes != null && match.minutes < 90 ? projectedMatch(match) : match))
+    : matches;
+  const playedMetrics = progressMetrics(matches);
+  /** Projection only scales the counts; rates always come from the minutes actually played. */
+  const metrics = projected
+    ? progressMetrics(shownMatches).map((metric) => {
+        const played = playedMetrics.find((item) => item.id === metric.id);
+        return {
+          ...metric,
+          points: metric.points.map((point, index) => ({
+            ...point,
+            rate: played?.points[index]?.rate ?? point.rate,
+            rateDetail: played?.points[index]?.rateDetail ?? point.rateDetail,
+          })),
+        };
+      })
+    : playedMetrics;
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const allOpen = metrics.length > 0 && metrics.every((metric) => expanded.has(metric.id));
   const toggle = (id: string) =>
@@ -601,6 +624,31 @@ export function ProgressView({ matches, initialFocus = "volume" }: { matches: Ma
               </button>
             ))}
           </div>
+          {shortMatches.length > 0 ? (
+            <div
+              className="match-nav__pills season-mode"
+              role="group"
+              aria-label="Minutes projection"
+              title={`Projects ${shortMatches.map((match) => `${match.shortLabel} (${match.minutes}')`).join(", ")} to 90 minutes`}
+            >
+              <button
+                type="button"
+                className={`match-nav__pill${projected ? "" : " is-active"}`}
+                aria-pressed={!projected}
+                onClick={() => setProjected(false)}
+              >
+                {shortMatches.length === 1 ? `${shortMatches[0].minutes}'` : "Played"}
+              </button>
+              <button
+                type="button"
+                className={`match-nav__pill${projected ? " is-active" : ""}`}
+                aria-pressed={projected}
+                onClick={() => setProjected(true)}
+              >
+                90'
+              </button>
+            </div>
+          ) : null}
           <button
             type="button"
             className="btn btn--ghost"
@@ -627,7 +675,8 @@ export function ProgressView({ matches, initialFocus = "volume" }: { matches: Ma
       <p className="progress__note">
         Volume is the raw count per match; rate is the percentage split (success rate or share of the total).
         The dotted line marks the average of the highlighted series. Only metrics recorded in every match are
-        shown. <span className="progress__note-star">*</span> played fewer than 90 minutes.
+        shown. <span className="progress__note-star">*</span> played fewer than 90 minutes
+        {projected ? " — numbers projected to 90 minutes; rates stay the same." : "."}
       </p>
     </section>
   );

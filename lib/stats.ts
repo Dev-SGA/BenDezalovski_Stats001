@@ -196,6 +196,8 @@ export type ProgressPoint = {
   /** Minutes played, when shorter than a full match. */
   minutes?: number;
   event?: string;
+  /** Numbers projected to 90 minutes. */
+  projected?: boolean;
 };
 
 export type ProgressMetric = {
@@ -216,6 +218,7 @@ export function progressMetrics(matches: MatchStats[]): ProgressMetric[] {
     logo: match.logo,
     minutes: match.minutes,
     event: match.event,
+    projected: match.projected,
   });
   const rate = (good: number, total: number) => (total > 0 ? (good / total) * 100 : 0);
 
