@@ -17,7 +17,7 @@ export function AthleteProfileCard({ name, club, clubLogo, photoSrc, children }:
           src={photoSrc}
           alt={name}
           width={340}
-          height={453}
+          height={425}
           className="athlete-photo__img"
           priority
           sizes="(max-width: 900px) 100vw, 320px"

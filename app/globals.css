@@ -372,7 +372,7 @@ body::before {
 
 .athlete-photo {
   position: relative;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 4 / 5;
   overflow: hidden;
 }
 
