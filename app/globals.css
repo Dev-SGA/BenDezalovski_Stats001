@@ -2190,3 +2190,10 @@ body::before {
   flex: 0 0 auto;
   white-space: nowrap;
 }
+
+.big-stat__play {
+  width: 22px;
+  height: 22px;
+  margin-left: 10px;
+  vertical-align: middle;
+}

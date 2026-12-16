@@ -86,6 +86,12 @@
       "shortLabel": "West Florida Flames",
       "logo": "/clubs/west-florida-flames.png",
       "minutes": 60,
+      "videos": [
+        { "label": "Progressive Carries Lost", "url": "https://drive.google.com/file/d/1slsAGr3O3GzYw5938LwEyn24T7EoOUxj/view?usp=drive_link" },
+        { "label": "Inaccurate Passes", "url": "https://drive.google.com/file/d/10ggnIXbs7TgAnHCMc5tTrBfI4JvWBizM/view?usp=drive_link" },
+        { "label": "Defensive Actions", "url": "https://drive.google.com/file/d/1ZiTYxp6aHYE1AOA8XD04XFJBNVbhIIGS/view?usp=drive_link" },
+        { "label": "Out of Position", "url": "https://drive.google.com/file/d/1YgJUqLrlBqe6FKOz_waHKNwl6dubMH3m/view?usp=drive_link" }
+      ],
       "carries": {
         "total": 3,
         "good": 1,

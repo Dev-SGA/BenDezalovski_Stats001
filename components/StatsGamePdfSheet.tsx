@@ -58,6 +58,16 @@ function resolveWrongPassClip(stats: GameStats): string | undefined {
   return clipUrl(stats.videos, "Inaccurate Passes", "Inaccurate Pass", "Wrong Pass", "Wrong passes")?.trim() || undefined;
 }
 
+function resolveCarryLostClip(stats: GameStats): string | undefined {
+  return (
+    clipUrl(stats.videos, "Progressive Carries Lost", "Carries Lost", "Lost Carries")?.trim() || resolveWrongPassClip(stats)
+  );
+}
+
+function resolveDefensiveClip(stats: GameStats): string | undefined {
+  return clipUrl(stats.videos, "Defensive Actions", "Defensive Action")?.trim() || undefined;
+}
+
 function resolveOutOfPositionClip(stats: GameStats): string | undefined {
   return clipUrl(stats.videos, "Out of Position", "Box defending out of position")?.trim() || undefined;
 }
@@ -236,6 +246,8 @@ export function StatsGamePdfSheet({
   const boxClip = resolveBoxDefendingClip(stats);
   const wrongPassClip = resolveWrongPassClip(stats);
   const outOfPositionClip = resolveOutOfPositionClip(stats);
+  const carryLostClip = resolveCarryLostClip(stats);
+  const defensiveClip = resolveDefensiveClip(stats);
 
   const showDuels = Boolean(offensiveDuels && offensiveDuels.won + offensiveDuels.lost > 0);
   const showDefensiveActions = Boolean(defensiveActions && defensiveActions.successful > 0);
@@ -298,7 +310,7 @@ export function StatsGamePdfSheet({
                 playIconUrl={playIconUrl}
                 items={[
                   { label: "Find Advantage", value: carries.good, tone: "green" },
-                  { label: "Inaccurate Passes", value: carries.bad, tone: "amber", href: wrongPassClip },
+                  { label: "Inaccurate Passes", value: carries.bad, tone: "amber", href: carryLostClip },
                 ]}
               />
             }
@@ -441,6 +453,7 @@ export function StatsGamePdfSheet({
               title="Defensive Actions"
               value={defensiveActions!.successful}
               unit="Successful defensive actions"
+              playHref={defensiveClip}
               playIconUrl={playIconUrl}
               layout={sectionCount === 5 ? "mini" : "strip"}
             />

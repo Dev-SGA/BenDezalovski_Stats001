@@ -107,10 +107,30 @@ function SplitMeter({
   );
 }
 
-function BigStat({ value, caption, tone }: { value: string; caption: string; tone: "positive" | "warn" }) {
+function BigStat({
+  value,
+  caption,
+  tone,
+  href,
+  label,
+}: {
+  value: string;
+  caption: string;
+  tone: "positive" | "warn";
+  href?: string;
+  label?: string;
+}) {
   return (
     <div className={`big-stat big-stat--${tone}`}>
-      <span className="big-stat__value">{value}</span>
+      {href ? (
+        <ClipAnchor href={href} className="big-stat__value clip-link--value" ariaLabel={`Open video: ${label ?? caption}`}>
+          {value}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/play-icon.png" alt="" className="play-icon big-stat__play" width={22} height={22} />
+        </ClipAnchor>
+      ) : (
+        <span className="big-stat__value">{value}</span>
+      )}
       <p className="big-stat__caption">{caption}</p>
     </div>
   );
@@ -262,6 +282,11 @@ function buildTopics(match: MatchStats): Topic[] {
   const carryClip = isSeason ? undefined : carriesClip(match);
   const boxClip = isSeason ? undefined : boxDefendingClip(match);
   const wrongPassClip = isSeason ? undefined : clipUrl(match.videos, "Inaccurate Passes", "Inaccurate Pass", "Wrong Pass", "Wrong passes");
+  /** Lost carries have their own clip; older matches used the inaccurate-passes clip there. */
+  const carryLostClip = isSeason
+    ? undefined
+    : clipUrl(match.videos, "Progressive Carries Lost", "Carries Lost", "Lost Carries") ?? wrongPassClip;
+  const defensiveClip = isSeason ? undefined : clipUrl(match.videos, "Defensive Actions", "Defensive Action");
   const outOfPositionClip = isSeason
     ? undefined
     : clipUrl(match.videos, "Out of Position", "Box defending out of position");
@@ -309,7 +334,7 @@ function buildTopics(match: MatchStats): Topic[] {
                 secondaryLabel="Inaccurate Passes"
                 primaryTone="positive"
                 secondaryTone="warn"
-                secondaryHref={wrongPassClip}
+                secondaryHref={carryLostClip}
                 games={games}
                 countUnit="carries"
               />,
@@ -470,6 +495,8 @@ function buildTopics(match: MatchStats): Topic[] {
           value={formatCount(defensiveActions.successful)}
           caption={isSeason ? seasonCaption("successful defensive actions") : "Successful defensive actions in the match"}
           tone="positive"
+          href={defensiveClip}
+          label="Defensive actions"
         />
       ),
     });
