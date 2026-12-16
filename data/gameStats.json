@@ -78,6 +78,37 @@
           "url": "https://drive.google.com/file/d/1_pFya_oyI43zKCJPJiaWyC66LkyIBvKc/view?usp=drive_link"
         }
       ]
+    },
+    {
+      "id": "west-florida-flames",
+      "event": "Fest",
+      "label": "vs West Florida Flames (Fest)",
+      "shortLabel": "West Florida Flames",
+      "logo": "/clubs/west-florida-flames.svg",
+      "minutes": 60,
+      "carries": {
+        "total": 3,
+        "good": 1,
+        "bad": 2
+      },
+      "connections": {
+        "passes": 17,
+        "wrongs": 9,
+        "positions": [
+          { "id": "FB", "actions": 2 },
+          { "id": "ZG", "actions": 2 },
+          { "id": "MC", "actions": 1 },
+          { "id": "GK", "actions": 1 },
+          { "id": "ST", "actions": 1 }
+        ]
+      },
+      "boxDefending": {
+        "good": 13,
+        "bad": 4
+      },
+      "defensiveActions": {
+        "successful": 8
+      }
     }
   ]
 }

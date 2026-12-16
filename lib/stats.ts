@@ -56,6 +56,12 @@ export type MatchStats = {
   boxDefending: BoxDefending;
   defensiveActions?: DefensiveActions | null;
   videos?: MatchVideo[];
+  /** Tournament or event the match belongs to (e.g. "Fest"). */
+  event?: string;
+  /** Minutes played, when shorter than a full match. */
+  minutes?: number;
+  /** Numbers projected to 90 minutes. */
+  projected?: boolean;
   /** Set on season aggregate — number of matches rolled up. */
   games?: number;
   /** Season numbers divided by the games played. */
@@ -88,6 +94,8 @@ export type GameStats = {
   defensiveActions?: DefensiveActions | null;
   videos?: MatchVideo[];
   games?: number;
+  minutes?: number;
+  projected?: boolean;
 };
 
 export function clipUrl(videos: MatchVideo[] | undefined, ...aliases: string[]): string | undefined {
@@ -181,18 +189,21 @@ export type ProgressPoint = {
   label: string;
   shortLabel: string;
   logo: string;
-  quantity: number;
+  volume: number;
   /** Success rate in percent (0-100). */
-  quality?: number;
-  qualityDetail?: string;
+  rate?: number;
+  rateDetail?: string;
+  /** Minutes played, when shorter than a full match. */
+  minutes?: number;
+  event?: string;
 };
 
 export type ProgressMetric = {
   id: string;
   title: string;
   phase: "build-up" | "defensive";
-  quantityLabel: string;
-  qualityLabel?: string;
+  volumeLabel: string;
+  rateLabel?: string;
   points: ProgressPoint[];
 };
 
@@ -203,6 +214,8 @@ export function progressMetrics(matches: MatchStats[]): ProgressMetric[] {
     label: match.label,
     shortLabel: match.shortLabel,
     logo: match.logo,
+    minutes: match.minutes,
+    event: match.event,
   });
   const rate = (good: number, total: number) => (total > 0 ? (good / total) * 100 : 0);
 
@@ -211,13 +224,13 @@ export function progressMetrics(matches: MatchStats[]): ProgressMetric[] {
       id: "carries",
       title: "Progressive Carries",
       phase: "build-up",
-      quantityLabel: "Carries",
-      qualityLabel: "Find advantage",
+      volumeLabel: "Carries",
+      rateLabel: "Find advantage",
       points: matches.map((match) => ({
         ...base(match),
-        quantity: match.carries.total,
-        quality: rate(match.carries.good, match.carries.total),
-        qualityDetail: `${match.carries.good} of ${match.carries.total} found advantage`,
+        volume: match.carries.total,
+        rate: rate(match.carries.good, match.carries.total),
+        rateDetail: `${match.carries.good} of ${match.carries.total} found advantage`,
       })),
     },
     matches.every((match) => connectionTotal(match.connections) > 0)
@@ -225,23 +238,23 @@ export function progressMetrics(matches: MatchStats[]): ProgressMetric[] {
           id: "passes",
           title: "Passes & Connections",
           phase: "build-up",
-          quantityLabel: "Passes",
-          points: matches.map((match) => ({ ...base(match), quantity: connectionTotal(match.connections) })),
+          volumeLabel: "Passes",
+          points: matches.map((match) => ({ ...base(match), volume: connectionTotal(match.connections) })),
         }
       : null,
     {
       id: "box",
       title: "Box Defending",
       phase: "defensive",
-      quantityLabel: "Situations",
-      qualityLabel: "In position",
+      volumeLabel: "Situations",
+      rateLabel: "In position",
       points: matches.map((match) => {
         const total = match.boxDefending.good + match.boxDefending.bad;
         return {
           ...base(match),
-          quantity: total,
-          quality: rate(match.boxDefending.good, total),
-          qualityDetail: `${match.boxDefending.good} of ${total} in position`,
+          volume: total,
+          rate: rate(match.boxDefending.good, total),
+          rateDetail: `${match.boxDefending.good} of ${total} in position`,
         };
       }),
     },
@@ -250,8 +263,8 @@ export function progressMetrics(matches: MatchStats[]): ProgressMetric[] {
           id: "defensive",
           title: "Defensive Actions",
           phase: "defensive",
-          quantityLabel: "Successful actions",
-          points: matches.map((match) => ({ ...base(match), quantity: match.defensiveActions?.successful ?? 0 })),
+          volumeLabel: "Successful actions",
+          points: matches.map((match) => ({ ...base(match), volume: match.defensiveActions?.successful ?? 0 })),
         }
       : null,
   ];
@@ -265,13 +278,30 @@ export function formatCount(value: number): string {
   return (Math.round(value * 10) / 10).toFixed(1).replace(/\.0$/, "");
 }
 
-function scaleNumbers<T>(value: T, factor: number): T {
-  if (typeof value === "number") return (value * factor) as T;
-  if (Array.isArray(value)) return value.map((item) => scaleNumbers(item, factor)) as T;
+function scaleNumbers<T>(value: T, factor: number, round = false): T {
+  if (typeof value === "number") return (round ? Math.round(value * factor) : value * factor) as T;
+  if (Array.isArray(value)) return value.map((item) => scaleNumbers(item, factor, round)) as T;
   if (value === null || typeof value !== "object") return value;
   return Object.fromEntries(
-    Object.entries(value as Record<string, unknown>).map(([key, item]) => [key, scaleNumbers(item, factor)]),
+    Object.entries(value as Record<string, unknown>).map(([key, item]) => [key, scaleNumbers(item, factor, round)]),
   ) as T;
+}
+
+/** Match numbers projected to a full game, based on the minutes actually played. */
+export function projectedMatch(match: MatchStats, targetMinutes = 90): MatchStats {
+  const minutes = match.minutes ?? targetMinutes;
+  const factor = minutes > 0 ? targetMinutes / minutes : 1;
+  const round = <T,>(value: T): T => scaleNumbers(value, factor, true);
+
+  return {
+    ...match,
+    carries: round(match.carries),
+    offensiveDuels: round(match.offensiveDuels ?? null),
+    connections: round(match.connections),
+    boxDefending: round(match.boxDefending),
+    defensiveActions: round(match.defensiveActions ?? null),
+    projected: true,
+  };
 }
 
 /** Season match with every absolute number divided by the games played. Shares stay the same. */
@@ -281,7 +311,7 @@ export function perGameMatch(season: MatchStats): MatchStats {
 
   return {
     ...season,
-    label: "Season · Per game",
+    label: `${season.shortLabel} · Per game`,
     carries: scaleNumbers(season.carries, factor),
     offensiveDuels: scaleNumbers(season.offensiveDuels ?? null, factor),
     connections: scaleNumbers(season.connections, factor),
@@ -295,8 +325,11 @@ export function toGameStats(report: StatsReport, match: MatchStats): GameStats {
   return {
     meta: {
       ...report.meta,
-      subtitle: match.label,
-      fileSlug: `${report.meta.session}-${match.id}${match.perGame ? "-per-game" : ""}`,
+      subtitle:
+        match.minutes && match.minutes < 90
+          ? `${match.label} · ${match.projected ? "Proj. 90'" : `${match.minutes}'`}`
+          : match.label,
+      fileSlug: `${report.meta.session}-${match.id}${match.perGame ? "-per-game" : ""}${match.projected ? "-90min" : ""}`,
     },
     player: report.player,
     opponentLogo: match.logo,
@@ -307,5 +340,7 @@ export function toGameStats(report: StatsReport, match: MatchStats): GameStats {
     defensiveActions: match.defensiveActions ?? null,
     videos: match.videos,
     games: match.games,
+    minutes: match.minutes,
+    projected: match.projected,
   };
 }
