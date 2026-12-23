@@ -123,6 +123,12 @@
       "shortLabel": "Los Angeles SC",
       "logo": "/clubs/los-angeles-sc.png",
       "minutes": 60,
+      "videos": [
+        { "label": "Progressive Carries Lost", "url": "https://drive.google.com/file/d/1_0zLe5X5H0ycyyq--m1Q3dVsQtfM_Ny2/view?usp=drive_link" },
+        { "label": "Inaccurate Passes", "url": "https://drive.google.com/file/d/1sk7Uu3rYu_K6KWmktXgF7t6o7JQKxGas/view?usp=drive_link" },
+        { "label": "Defensive Actions", "url": "https://drive.google.com/file/d/1qALXkRXyVxhXZXlPUtLqQ8idPCpdegaQ/view?usp=drive_link" },
+        { "label": "Out of Position", "url": "https://drive.google.com/file/d/1kPK76NuiVYhYnt_s4nyOoktu2Wxs44yg/view?usp=drive_link" }
+      ],
       "carries": { "total": 5, "good": 4, "bad": 1 },
       "connections": {
         "passes": 21,
@@ -135,7 +141,7 @@
           { "id": "CB", "actions": 1 }
         ]
       },
-      "boxDefending": { "good": 9, "bad": 4 },
+      "boxDefending": { "good": 9, "bad": 3 },
       "defensiveActions": { "successful": 7 }
     }
   ]
