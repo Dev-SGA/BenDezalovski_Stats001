@@ -6,7 +6,7 @@ Estrutura inspirada no repositório *Training Development Report*, com visual pr
 
 ## Partidas
 
-- **FC Cincinnati**, **Lou Fusz Athletic** e **West Florida Flames** (Fest, 60 minutos).
+- **FC Cincinnati**, **Lou Fusz Athletic**, **West Florida Flames** (Fest, 60 minutos) e **Los Angeles SC** (Fest, 60 minutos).
 
 ## Abas
 

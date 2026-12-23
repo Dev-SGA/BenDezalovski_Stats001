@@ -115,6 +115,28 @@
       "defensiveActions": {
         "successful": 8
       }
+    },
+    {
+      "id": "los-angeles-sc",
+      "event": "Fest",
+      "label": "vs Los Angeles SC (Fest)",
+      "shortLabel": "Los Angeles SC",
+      "logo": "/clubs/los-angeles-sc.png",
+      "minutes": 60,
+      "carries": { "total": 5, "good": 4, "bad": 1 },
+      "connections": {
+        "passes": 21,
+        "wrongs": 3,
+        "positions": [
+          { "id": "MC", "actions": 7 },
+          { "id": "FB", "actions": 6 },
+          { "id": "GK", "actions": 2 },
+          { "id": "ST", "actions": 2 },
+          { "id": "CB", "actions": 1 }
+        ]
+      },
+      "boxDefending": { "good": 9, "bad": 4 },
+      "defensiveActions": { "successful": 7 }
     }
   ]
 }
